@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Lie Detection — SonicAI{% endblock %}
+{% block page_title %}Lie Detection{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Acoustic Lie Detection</h1>
+  <p class="page-subtitle">8-feature vocal stress analysis using pitch, tremor, harmonics, and spectral characteristics.</p>
+</div>
+
+<div class="info-box" style="margin-bottom:20px;">
+  <strong>Research disclaimer:</strong> This tool analyzes acoustic features associated with vocal stress indicators documented in psychophysiology research. Results are for educational and research purposes only and should not be used as sole evidence of deception.
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <!-- LEFT -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <div class="card">
+      <div class="card-label">Audio Input</div>
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="audioFile" accept="audio/*">
+        <div class="dz-icon">🎤</div>
+        <div class="dz-title">Drop a speech recording</div>
+        <div class="dz-sub">Clear voice recordings yield the most accurate results</div>
+        <div class="dz-formats">
+          <span class="fmt-tag">WAV</span><span class="fmt-tag">MP3</span>
+          <span class="fmt-tag">FLAC</span><span class="fmt-tag">M4A</span>
+        </div>
+      </div>
+      <div class="file-info" id="finfo">
+        <span class="fi-icon">🎤</span>
+        <div>
+          <div class="fi-name" id="fiName">—</div>
+          <div class="fi-meta" id="fiMeta">—</div>
+        </div>
+        <button class="fi-clear" id="clearBtn">✕</button>
+      </div>
+    </div>
+
+    <div class="card" id="playerCard" style="display:none;">
+      <div class="card-label">Audio Playback</div>
+      <div class="wf-label">Waveform</div>
+      <canvas class="wfc" id="origCanvas"></canvas>
+      <div class="player-wrap">
+        <div class="player-controls">
+          <button class="play-btn" id="origPlay">▶</button>
+          <div class="progress-wrap" id="origProg">
+            <div class="progress-track"><div class="progress-fill" id="origFill"></div><div class="p-thumb"></div></div>
+          </div>
+          <div class="p-time" id="origTime">0:00 / 0:00</div>
+        </div>
+        <div class="vol-row"><span class="vol-icon">🔉</span>
+          <input type="range" class="vol-slider" id="origVol" min="0" max="1" step="0.01" value="1">
+        </div>
+      </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="card">
+      <div class="card-label">Analysis Features</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        {% set features = [
+          ('Pitch Instability', '22%', 'F0 coefficient of variation — elevated in stressed speech'),
+          ('Micro-Tremor', '18%', '4–12 Hz amplitude modulation associated with autonomic arousal'),
+          ('HNR Score', '14%', 'Harmonic-to-Noise Ratio via HPSS — lower in stressed voice'),
+          ('Speech Rate Var.', '12%', 'ZCR variability — monotone delivery indicates tension'),
+          ('Energy Variance', '12%', 'RMS amplitude fluctuation across time frames'),
+          ('Spectral Flux', '10%', 'Frame-to-frame spectral change rate'),
+          ('MFCC Deviation', '7%', 'Cepstral delta — voice quality change over time'),
+          ('Jitter', '5%', 'Pitch period irregularity — micro-perturbation of F0'),
+        ] %}
+        {% for name, weight, desc in features %}
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);gap:12px;">
+          <div>
+            <div style="font-size:13px;font-weight:500;color:var(--ink);">{{ name }}</div>
+            <div style="font-size:11.5px;color:var(--ink4);margin-top:1px;">{{ desc }}</div>
+          </div>
+          <span class="badge badge-amber" style="flex-shrink:0;">{{ weight }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <div class="card">
+      <div class="card-label">Run Analysis</div>
+      <p style="font-size:13px;color:var(--ink3);line-height:1.6;margin-bottom:16px;">
+        The system will extract and score 8 acoustic features, then compute a weighted deception probability score.
+      </p>
+      <button class="btn btn-amber btn-full" id="runBtn" disabled>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2" stroke-linecap="round"/></svg>
+        Run Lie Detection
+      </button>
+      <div class="proc-bar" id="procBar">
+        <div class="proc-status" id="procStatus">Initializing…</div>
+        <div class="proc-track"><div class="proc-fill" id="procFill"></div></div>
+      </div>
+    </div>
+
+    <!-- Verdict (hidden) -->
+    <div id="verdictSection" style="display:none;">
+
+      <div class="verdict-card" id="verdictCard">
+        <span class="verdict-icon" id="verdictIcon">—</span>
+        <div class="verdict-text" id="verdictText">—</div>
+        <div class="verdict-prob" id="verdictProb">—</div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-label">Deception Probability Gauge</div>
+        <div class="gauge-wrap">
+          <div class="gauge-track"></div>
+          <div class="gauge-needle" id="gaugeNeedle" style="left:0%;"></div>
+        </div>
+        <div class="gauge-labels">
+          <span>0% Truthful</span>
+          <span>50% Uncertain</span>
+          <span>100% Deceptive</span>
+        </div>
+        <div style="text-align:center;margin-top:12px;">
+          <span id="probBig" style="font-family:'Lora',serif;font-size:36px;font-weight:600;color:var(--ink);">—</span>
+          <span style="font-size:18px;color:var(--ink4);"> %</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-label">Feature Breakdown</div>
+        <div id="featureBars"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="metric-card">
+          <div class="metric-val" id="mDur">—</div>
+          <div class="metric-lbl">Duration</div>
+          <div class="metric-sub">Audio length</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-val" id="mPT">—</div>
+          <div class="metric-lbl">Analysis Time</div>
+          <div class="metric-sub">Processing speed</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let fileId = null, filename = '';
+const dz = $('dropZone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) upload(f); });
+$('audioFile').addEventListener('change', e => { if (e.target.files[0]) upload(e.target.files[0]); });
+$('clearBtn').addEventListener('click', clearAll);
+
+async function upload(file) {
+  const fd = new FormData(); fd.append('file', file);
+  const r = await fetch('/api/upload', { method:'POST', body:fd });
+  const d = await r.json();
+  if (d.error) { toast(d.error, 'err'); return; }
+  fileId = d.file_id; filename = d.filename;
+  $('fiName').textContent = d.filename;
+  $('fiMeta').textContent = `${d.size_kb} KB · ${d.sample_rate} Hz · ${d.channels}ch · ${fmtT(d.duration)}`;
+  $('finfo').classList.add('show');
+  $('runBtn').disabled = false;
+  const wr = await fetch(`/api/waveform/input/${d.file_id}`); const wd = await wr.json();
+  drawWaveform('origCanvas', wd.waveform, null, '#9f1239');
+  setupPlayer('orig', `/api/stream/input/${d.file_id}`, d.duration);
+  $('playerCard').style.display = 'block';
+  $('verdictSection').style.display = 'none';
+  toast('File loaded', 'ok');
+}
+
+function clearAll() {
+  fileId = null;
+  $('finfo').classList.remove('show');
+  $('playerCard').style.display = 'none';
+  $('verdictSection').style.display = 'none';
+  $('runBtn').disabled = true;
+  $('audioFile').value = '';
+  Object.values(audios).forEach(a => { a.pause(); a.src = ''; });
+}
+
+const LIE_STEPS = [
+  'Loading audio…','Extracting pitch (pyin)…','Detecting micro-tremors…',
+  'Computing energy variance…','Spectral flux analysis…','HNR via HPSS…',
+  'MFCC deviation…','Jitter analysis…','Scoring features…','Complete'
+];
+
+$('runBtn').addEventListener('click', async () => {
+  if (!fileId) return;
+  const btn = $('runBtn'), bar = $('procBar'), fill = $('procFill'), stat = $('procStatus');
+  btn.disabled = true; bar.classList.add('show');
+  let si = 0;
+  const itv = setInterval(() => {
+    if (si < LIE_STEPS.length) {
+      stat.textContent = LIE_STEPS[si];
+      fill.style.width = ((si + 1) / LIE_STEPS.length * 96) + '%';
+      si++;
+    }
+  }, 480);
+  try {
+    const r = await fetch('/api/lie-detect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file_id: fileId, filename })
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    clearInterval(itv); fill.style.width = '100%'; stat.textContent = 'Complete';
+    renderResult(d);
+    toast('Analysis complete', 'ok');
+  } catch (err) {
+    clearInterval(itv); stat.textContent = 'Error: ' + err.message; toast(err.message, 'err');
+  }
+  setTimeout(() => { btn.disabled = false; bar.classList.remove('show'); }, 1400);
+});
+
+function renderResult(d) {
+  const prob = d.lie_probability;
+  const card = $('verdictCard');
+
+  if (prob >= 65) {
+    card.className = 'verdict-card lie';
+    $('verdictIcon').textContent = '⚠';
+    $('verdictText').textContent = d.verdict;
+    $('verdictText').style.color = 'var(--rose)';
+    $('probBig').style.color = 'var(--rose)';
+  } else if (prob >= 45) {
+    card.className = 'verdict-card uncertain';
+    $('verdictIcon').textContent = '◐';
+    $('verdictText').textContent = d.verdict;
+    $('verdictText').style.color = 'var(--amber)';
+    $('probBig').style.color = 'var(--amber)';
+  } else {
+    card.className = 'verdict-card truth';
+    $('verdictIcon').textContent = '✓';
+    $('verdictText').textContent = d.verdict;
+    $('verdictText').style.color = 'var(--sage)';
+    $('probBig').style.color = 'var(--sage)';
+  }
+
+  $('verdictProb').textContent = `Deception probability: ${prob}%`;
+  $('probBig').textContent = prob;
+  setTimeout(() => { $('gaugeNeedle').style.left = prob + '%'; }, 100);
+
+  // Feature bars
+  const fb = $('featureBars'); fb.innerHTML = '';
+  d.features.forEach(f => {
+    const col = f.value >= 65 ? 'var(--rose)' : f.value >= 40 ? 'var(--amber)' : 'var(--sage)';
+    const valCol = f.value >= 65 ? 'var(--rose)' : f.value >= 40 ? 'var(--amber)' : 'var(--sage)';
+    fb.innerHTML += `
+      <div class="feat-row">
+        <div class="feat-info">
+          <div class="feat-name">${f.name}</div>
+          <div class="feat-desc">${f.desc}</div>
+        </div>
+        <div class="feat-bar-wrap">
+          <div class="feat-track">
+            <div class="feat-fill" style="width:0%;background:${col};" data-target="${f.value}"></div>
+          </div>
+        </div>
+        <div class="feat-val" style="color:${valCol};">${f.value}</div>
+        <div class="feat-weight">${f.weight}%</div>
+      </div>`;
+  });
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.feat-fill').forEach(el => {
+      el.style.width = el.dataset.target + '%';
+    });
+  }, 150);
+
+  $('mDur').textContent = fmtT(d.duration);
+  $('mPT').textContent  = d.processing_time_s + 's';
+
+  $('verdictSection').style.display = 'block';
+  setTimeout(() => $('verdictSection').scrollIntoView({ behavior:'smooth' }), 100);
+}
+</script>
+{% endblock %}

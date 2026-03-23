@@ -1,0 +1,9 @@
+flask>=3.0.0
+flask-sqlalchemy>=3.1.0
+flask-login>=0.6.3
+werkzeug>=3.0.0
+librosa>=0.10.0
+pydub>=0.25.1
+scipy>=1.11.0
+numpy>=1.24.0
+soundfile>=0.12.1

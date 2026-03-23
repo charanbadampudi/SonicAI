@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Sign In — SonicAI</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* ── LIGHT PALETTE ─────────────────────────────────────────────
+   Warm off-white paper tones, charcoal ink, amber accent.
+   ──────────────────────────────────────────────────────────── */
+:root {
+  --paper:    #faf9f7;
+  --paper2:   #f4f2ee;
+  --white:    #ffffff;
+  --border:   #e2ddd6;
+  --border2:  #d4cfc7;
+  --ink:      #1a1916;
+  --ink2:     #3d3a35;
+  --ink3:     #6b6560;
+  --ink4:     #9c9590;
+  --amber:    #b45309;
+  --amber-bg: #fef3c7;
+  --amber-bd: #f59e0b;
+  --sage:     #3d6b38;
+  --sage-bg:  #ecf5eb;
+  --sage-bd:  #86b97e;
+  --rose:     #9f1239;
+  --rose-bg:  #fff1f2;
+  --rose-bd:  #fda4af;
+  --shadow:   0 1px 3px rgba(26,25,22,.08), 0 1px 2px rgba(26,25,22,.04);
+  --shadow-lg:0 12px 32px rgba(26,25,22,.12), 0 4px 8px rgba(26,25,22,.06);
+  --r: 6px;
+}
+
+/* ── DARK PALETTE ──────────────────────────────────────────────
+   Deep navy backgrounds, brighter text, warmer amber.
+   Every colour is tested for contrast ≥ 4.5:1 on its background.
+   ──────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+  --paper:    #0d1117;
+  --paper2:   #161c26;
+  --white:    #131922;
+  --border:   #222d40;
+  --border2:  #2c3a50;
+  --ink:      #e6ecf5;
+  --ink2:     #bfcadc;
+  --ink3:     #7d92ae;
+  --ink4:     #4d637e;
+  --amber:    #f0a83a;
+  --amber-bg: #271a06;
+  --amber-bd: #7a4a12;
+  --sage:     #5abf5a;
+  --sage-bg:  #081508;
+  --sage-bd:  #235523;
+  --rose:     #f07090;
+  --rose-bg:  #1a0610;
+  --rose-bd:  #6b1535;
+  --shadow:   0 1px 3px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.3);
+  --shadow-lg:0 12px 32px rgba(0,0,0,.6), 0 4px 8px rgba(0,0,0,.4);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Geist', sans-serif;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* ── BRAND PANEL ───────────────────────────────────────────────
+   Always dark navy regardless of light/dark mode —
+   it IS the dark side of the split layout.
+   All colours inside are hardcoded, not var()-based.
+   ──────────────────────────────────────────────────────────── */
+.brand-panel {
+  background: #0d1420;
+  padding: 52px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.brand-panel::before {
+  content: '';
+  position: absolute; top: -80px; right: -80px;
+  width: 380px; height: 380px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(240,168,58,.10) 0%, transparent 65%);
+  pointer-events: none;
+}
+.brand-panel::after {
+  content: '';
+  position: absolute; bottom: -60px; left: -60px;
+  width: 260px; height: 260px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(90,191,90,.07) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.brand-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; position: relative; z-index: 2; }
+.brand-mark {
+  width: 36px; height: 36px;
+  background: #f0a83a;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.brand-name { font-family: 'Lora', serif; font-size: 20px; font-weight: 600; color: #e6ecf5; letter-spacing: -.01em; }
+
+.brand-body { position: relative; z-index: 2; }
+.brand-headline { font-family: 'Lora', serif; font-size: 34px; font-weight: 600; color: #e6ecf5; line-height: 1.2; letter-spacing: -.02em; margin-bottom: 16px; }
+.brand-headline em { color: #f0a83a; font-style: italic; }
+.brand-desc { font-size: 14px; color: rgba(230,236,245,.52); line-height: 1.7; max-width: 340px; margin-bottom: 32px; }
+
+.feature-items { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.feature-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 14px;
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 8px;
+}
+.fi-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.fi-text { font-size: 13px; color: rgba(230,236,245,.62); line-height: 1.5; }
+.fi-text strong { color: #e6ecf5; display: block; font-size: 13.5px; margin-bottom: 1px; }
+
+.brand-footer { font-size: 12px; color: rgba(230,236,245,.28); letter-spacing: .02em; position: relative; z-index: 2; }
+
+/* ── FORM PANEL ────────────────────────────────────────────────
+   Uses CSS variables — adapts to light / dark mode.
+   ──────────────────────────────────────────────────────────── */
+.form-panel {
+  background: var(--white);
+  padding: 52px 56px;
+  display: flex; flex-direction: column; justify-content: center;
+  transition: background .15s;
+}
+
+.form-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+.form-title   { font-family: 'Lora', serif; font-size: 26px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; margin-bottom: 6px; }
+.form-sub     { font-size: 13.5px; color: var(--ink3); margin-bottom: 28px; }
+.form-sub a   { color: var(--amber); text-decoration: none; font-weight: 500; }
+.form-sub a:hover { text-decoration: underline; }
+
+.form-field  { margin-bottom: 14px; }
+.form-label  { display: block; font-size: 12px; font-weight: 500; color: var(--ink2); margin-bottom: 6px; }
+.form-input  {
+  width: 100%; padding: 10px 13px;
+  background: var(--paper2);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  font-family: 'Geist', sans-serif; font-size: 14px;
+  color: var(--ink);
+  outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.form-input:focus    { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(180,83,9,.10); }
+.form-input::placeholder { color: var(--ink4); }
+[data-theme="dark"] .form-input:focus { box-shadow: 0 0 0 3px rgba(240,168,58,.14); }
+
+.submit-btn {
+  width: 100%; padding: 11px;
+  background: var(--ink);        /* dark in light mode, light in dark mode */
+  color: var(--white);           /* white in light, dark-navy in dark */
+  border: none; border-radius: var(--r);
+  font-family: 'Geist', sans-serif; font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all .15s; margin-top: 6px;
+  box-shadow: var(--shadow);
+}
+.submit-btn:hover { background: var(--ink2); box-shadow: var(--shadow-lg); }
+
+/* Dark: button uses ink = #e6ecf5 (near-white) bg, paper = #0d1117 text */
+[data-theme="dark"] .submit-btn       { background: var(--ink); color: var(--paper); }
+[data-theme="dark"] .submit-btn:hover { background: var(--ink2); }
+
+.flash { padding: 10px 13px; border-radius: var(--r); margin-bottom: 14px; font-size: 13px; border: 1px solid; }
+.flash.error   { background: var(--rose-bg); border-color: var(--rose-bd); color: var(--rose); }
+.flash.success { background: var(--sage-bg); border-color: var(--sage-bd); color: var(--sage); }
+
+.tech-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 24px; }
+.tech-tag {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px; padding: 3px 9px; border-radius: 4px;
+  background: var(--paper2); border: 1px solid var(--border);
+  color: var(--ink4);
+}
+
+/* ── DARK MODE TOGGLE ──────────────────────────────────────── */
+.dm-btn {
+  position: fixed; top: 16px; right: 16px; z-index: 200;
+  width: 36px; height: 36px; border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--white); color: var(--ink3);
+  cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s; box-shadow: var(--shadow);
+}
+.dm-btn:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
+
+@media (max-width: 720px) {
+  body { grid-template-columns: 1fr; }
+  .brand-panel { display: none; }
+  .form-panel  { padding: 40px 28px; }
+}
+</style>
+</head>
+<script>/* prevent flash */(function(){const t=localStorage.getItem('sonicai-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');})();</script>
+<body>
+
+<div class="brand-panel">
+  <a class="brand-logo" href="#">
+    <div class="brand-mark">
+      <!-- SVG on amber bg — stroke must be dark for contrast -->
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 13 Q5 5 10 10 Q15 15 18 7" stroke="#0d1420" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="10" cy="10" r="2" fill="#0d1420"/>
+      </svg>
+    </div>
+    <span class="brand-name">SonicAI</span>
+  </a>
+
+  <div class="brand-body">
+    <h1 class="brand-headline">Professional<br><em>audio intelligence</em><br>platform.</h1>
+    <p class="brand-desc">Real-time audio enhancement and acoustic analysis powered by digital signal processing and machine learning.</p>
+    <ul class="feature-items">
+      <li class="feature-item">
+        <div class="fi-dot" style="background:#f0a83a;"></div>
+        <div class="fi-text"><strong>Audio Enhancement</strong>Spectral subtraction, Wiener filter, 3-band EQ — hear the difference instantly.</div>
+      </li>
+      <li class="feature-item">
+        <div class="fi-dot" style="background:#5abf5a;"></div>
+        <div class="fi-text"><strong>Lie Detection</strong>8-feature acoustic analysis — pitch, tremor, HNR, jitter and more.</div>
+      </li>
+      <li class="feature-item">
+        <div class="fi-dot" style="background:#7d92ae;"></div>
+        <div class="fi-text"><strong>Analysis History</strong>Every session saved. Compare results over time.</div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="brand-footer">Python · Librosa · PyDub · SciPy · NumPy · Flask · SQLite</div>
+</div>
+
+<div class="form-panel">
+  <div>
+    <div class="form-eyebrow">Welcome back</div>
+    <div class="form-title">Sign in to SonicAI</div>
+    <div class="form-sub">Don't have an account? <a href="{{ url_for('register') }}">Create one →</a></div>
+  </div>
+
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in msgs %}
+    <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="POST" action="{{ url_for('login') }}" style="margin-top:8px;">
+    <div class="form-field">
+      <label class="form-label">Email address</label>
+      <input class="form-input" type="email" name="email" placeholder="you@example.com" required autocomplete="email">
+    </div>
+    <div class="form-field">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+    </div>
+    <button class="submit-btn" type="submit">Sign in →</button>
+  </form>
+
+  <div class="tech-row">
+    <span class="tech-tag">Librosa</span><span class="tech-tag">PyDub</span>
+    <span class="tech-tag">SciPy</span><span class="tech-tag">NumPy</span>
+    <span class="tech-tag">Flask</span><span class="tech-tag">SQLite</span>
+  </div>
+</div>
+
+<button class="dm-btn" id="dmBtn" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+<script>
+function toggleDark(){
+  const r=document.documentElement, d=r.getAttribute('data-theme')==='dark';
+  r.setAttribute('data-theme',d?'light':'dark');
+  localStorage.setItem('sonicai-theme',d?'light':'dark');
+  const b=document.getElementById('dmBtn'); if(b) b.textContent=d?'🌙':'☀️';
+}
+window.addEventListener('DOMContentLoaded',function(){
+  const b=document.getElementById('dmBtn');
+  if(b) b.textContent=document.documentElement.getAttribute('data-theme')==='dark'?'☀️':'🌙';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SonicAI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Good to see you, {{ current_user.username }}.</h1>
+  <p class="page-subtitle">Here's an overview of your analysis activity.</p>
+</div>
+
+<!-- Stat Cards -->
+<div class="grid-4" style="margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-value">{{ total_analyses }}</div>
+    <div class="stat-label">Total analyses</div>
+    <div class="stat-delta">All time</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ total_enhance }}</div>
+    <div class="stat-label">Enhancements</div>
+    <div class="stat-delta">DSP processed</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ total_lie }}</div>
+    <div class="stat-label">Lie detections</div>
+    <div class="stat-delta">Acoustic analyses</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="font-size:18px;padding-top:4px;">{{ current_user.created_at.strftime('%b %Y') }}</div>
+    <div class="stat-label">Member since</div>
+    <div class="stat-delta" style="color:var(--amber);">Active account</div>
+  </div>
+</div>
+
+<!-- Quick Launch -->
+<div class="grid-2" style="margin-bottom:24px;">
+  <a href="{{ url_for('enhance_page') }}" style="text-decoration:none;display:block;">
+    <div class="card" style="cursor:pointer;transition:box-shadow .2s,transform .2s;border-left:3px solid var(--amber);"
+         onmouseover="this.style.boxShadow='0 8px 24px rgba(26,25,22,.12)';this.style.transform='translateY(-1px)'"
+         onmouseout="this.style.boxShadow='';this.style.transform=''">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <div style="width:36px;height:36px;background:var(--amber-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="{{ '#b45309' }}" stroke-width="1.8">
+            <path d="M2 13 Q5 5 10 10 Q15 15 18 7" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span style="font-size:18px;color:var(--ink4);">→</span>
+      </div>
+      <div style="font-family:'Lora',serif;font-size:16px;font-weight:600;color:var(--ink);margin-bottom:4px;">Audio Enhancement</div>
+      <div style="font-size:12.5px;color:var(--ink3);line-height:1.5;">Spectral subtraction · Wiener filter · 3-Band EQ · Dynamic compression</div>
+    </div>
+  </a>
+  <a href="{{ url_for('lie_page') }}" style="text-decoration:none;display:block;">
+    <div class="card" style="cursor:pointer;transition:box-shadow .2s,transform .2s;border-left:3px solid var(--rose);"
+         onmouseover="this.style.boxShadow='0 8px 24px rgba(26,25,22,.12)';this.style.transform='translateY(-1px)'"
+         onmouseout="this.style.boxShadow='';this.style.transform=''">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <div style="width:36px;height:36px;background:var(--rose-bg);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="{{ '#9f1239' }}" stroke-width="1.8">
+            <circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span style="font-size:18px;color:var(--ink4);">→</span>
+      </div>
+      <div style="font-family:'Lora',serif;font-size:16px;font-weight:600;color:var(--ink);margin-bottom:4px;">Lie Detection</div>
+      <div style="font-size:12.5px;color:var(--ink3);line-height:1.5;">Pitch instability · Micro-tremor · HNR · MFCC deviation · Jitter analysis</div>
+    </div>
+  </a>
+</div>
+
+<!-- Recent Activity -->
+<div class="card">
+  <div class="card-label">Recent Activity</div>
+  {% if recent %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>File</th>
+        <th>Type</th>
+        <th>Result</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in recent %}
+    <tr>
+      <td>{{ r.filename or '—' }}</td>
+      <td>
+        {% if r.analysis_type == 'enhance' %}
+        <span class="badge badge-amber">Enhancement</span>
+        {% else %}
+        <span class="badge badge-rose">Lie Detection</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if r.analysis_type == 'enhance' %}
+          {% if r.snr_improvement %}
+            <span style="font-family:'Geist Mono',monospace;font-size:12.5px;">
+              {{ '+' if r.snr_improvement > 0 }}{{ "%.1f"|format(r.snr_improvement) }} dB
+            </span>
+            &nbsp;&nbsp;<span style="color:var(--ink4);font-size:12px;">{{ "%.0f"|format(r.noise_reduction_pct or 0) }}% noise removed</span>
+          {% else %}—{% endif %}
+        {% else %}
+          {% if r.lie_verdict == 'Likely Truthful' %}<span class="badge badge-sage">{{ r.lie_verdict }}</span>
+          {% elif r.lie_verdict == 'Likely Deceptive' %}<span class="badge badge-rose">{{ r.lie_verdict }}</span>
+          {% elif r.lie_verdict %}<span class="badge badge-amber">{{ r.lie_verdict }}</span>
+          {% else %}—{% endif %}
+          {% if r.lie_probability %}&nbsp;<span style="color:var(--ink4);font-size:12px;">{{ "%.0f"|format(r.lie_probability) }}%</span>{% endif %}
+        {% endif %}
+      </td>
+      <td style="color:var(--ink4);font-size:12.5px;">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+    <a href="{{ url_for('history') }}" class="btn btn-outline" style="font-size:12.5px;">View full history →</a>
+  </div>
+  {% else %}
+  <div style="padding:40px;text-align:center;">
+    <div style="font-size:32px;margin-bottom:12px;">🎙</div>
+    <div style="font-size:14px;font-weight:500;color:var(--ink);margin-bottom:6px;">No analyses yet</div>
+    <div style="font-size:13px;color:var(--ink4);margin-bottom:18px;">Upload an audio file to get started.</div>
+    <a href="{{ url_for('enhance_page') }}" class="btn btn-amber">Start your first analysis →</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

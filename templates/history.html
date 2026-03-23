@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}History — SonicAI{% endblock %}
+{% block page_title %}History{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Analysis History</h1>
+  <p class="page-subtitle">A complete log of all your audio analyses.</p>
+</div>
+
+<div class="card">
+  <div class="card-label">All Analyses</div>
+  {% if records.items %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>File</th>
+        <th>Type</th>
+        <th>Mode</th>
+        <th>Result</th>
+        <th>Duration</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in records.items %}
+    <tr>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        {{ r.filename or '—' }}
+      </td>
+      <td>
+        {% if r.analysis_type == 'enhance' %}
+        <span class="badge badge-amber">Enhancement</span>
+        {% else %}
+        <span class="badge badge-rose">Lie Detection</span>
+        {% endif %}
+      </td>
+      <td style="color:var(--ink3);text-transform:capitalize;">{{ r.mode or '—' }}</td>
+      <td>
+        {% if r.analysis_type == 'enhance' %}
+          {% if r.snr_improvement %}
+          <span style="font-family:'Geist Mono',monospace;font-size:12.5px;color:var(--sage);font-weight:500;">
+            {{ '+' if r.snr_improvement > 0 }}{{ "%.1f"|format(r.snr_improvement) }} dB
+          </span>
+          <span style="color:var(--ink4);font-size:12px;margin-left:8px;">{{ "%.0f"|format(r.noise_reduction_pct or 0) }}% noise removed</span>
+          {% else %}—{% endif %}
+        {% else %}
+          {% if r.lie_verdict == 'Likely Truthful' %}
+            <span class="badge badge-sage">{{ r.lie_verdict }}</span>
+          {% elif r.lie_verdict == 'Likely Deceptive' %}
+            <span class="badge badge-rose">{{ r.lie_verdict }}</span>
+          {% elif r.lie_verdict %}
+            <span class="badge badge-amber">{{ r.lie_verdict }}</span>
+          {% else %}—{% endif %}
+          {% if r.lie_probability %}
+          <span style="color:var(--ink4);font-size:12px;margin-left:6px;">{{ "%.0f"|format(r.lie_probability) }}%</span>
+          {% endif %}
+        {% endif %}
+      </td>
+      <td style="font-family:'Geist Mono',monospace;font-size:12.5px;color:var(--ink3);">
+        {% if r.duration %}{{ "%.1f"|format(r.duration) }}s{% else %}—{% endif %}
+      </td>
+      <td style="color:var(--ink4);font-size:12.5px;">
+        {{ r.created_at.strftime('%d %b %Y') }}<br>
+        <span style="font-size:11.5px;">{{ r.created_at.strftime('%H:%M') }}</span>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if records.pages > 1 %}
+  <div style="display:flex;align-items:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--border);justify-content:flex-end;">
+    {% if records.has_prev %}
+    <a href="{{ url_for('history', page=records.prev_num) }}" class="btn btn-outline" style="font-size:12.5px;">← Previous</a>
+    {% endif %}
+    <span style="font-size:12.5px;color:var(--ink4);padding:0 8px;">Page {{ records.page }} of {{ records.pages }}</span>
+    {% if records.has_next %}
+    <a href="{{ url_for('history', page=records.next_num) }}" class="btn btn-outline" style="font-size:12.5px;">Next →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div style="padding:48px;text-align:center;">
+    <div style="font-size:36px;margin-bottom:14px;">📋</div>
+    <div style="font-size:15px;font-weight:500;color:var(--ink);margin-bottom:6px;">No analyses yet</div>
+    <div style="font-size:13px;color:var(--ink4);margin-bottom:20px;">Your analysis history will appear here.</div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <a href="{{ url_for('enhance_page') }}" class="btn btn-amber">Audio Enhancement →</a>
+      <a href="{{ url_for('lie_page') }}" class="btn btn-outline">Lie Detection →</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
